@@ -7,6 +7,7 @@ import md.impact.ecommerce.dtos.RegisterRequest;
 import md.impact.ecommerce.entities.Role;
 import md.impact.ecommerce.entities.User;
 import md.impact.ecommerce.exceptions.ApiException;
+import md.impact.ecommerce.repositories.RefreshTokenRepository;
 import md.impact.ecommerce.repositories.UserRepository;
 import md.impact.ecommerce.security.JwtService;
 import md.impact.ecommerce.services.AuthService;
@@ -39,11 +40,13 @@ public class AuthServiceTest {
     JwtService jwtService;
 
     AuthService authService;
+    @Mock
+    RefreshTokenRepository tokenRepository;
 
     @org.junit.jupiter.api.BeforeEach
     void setUp(){
         authService = new AuthService(userRepository,
-                passwordEncoder, jwtService);
+                passwordEncoder, jwtService, tokenRepository, 30);
     }
 
     @Test
@@ -90,7 +93,7 @@ public class AuthServiceTest {
 
     @Test
     void login_with_correct_password_returns_a_token(){
-        var req = new RegisterRequest("user123@impact.md", "user_password");
+        var req = new LoginRequest("user123@impact.md", "user_password");
 
         User user = mock(User.class);
         when(user.getEmail()).thenReturn(req.email());
@@ -101,7 +104,7 @@ public class AuthServiceTest {
                 .thenReturn(true);
         when(jwtService.generate(user)).thenReturn("false_jwt_for_test");
 
-        AuthResponse response = authService.register(req);
+        AuthResponse response = authService.login(req);
 
         assertThat(response.token()).isEqualTo("false_jwt_for_test");
         assertThat(response.role()).isEqualTo("USER");
@@ -120,7 +123,7 @@ var req = new LoginRequest("user123@impact.md", "wrong_user_password");
         assertThatThrownBy(() ->
                 authService.login(req))
                 .isInstanceOf(ApiException.class)
-                .extracting(e -> (ApiException) e)
+                .extracting(e -> ((ApiException) e).getStatus())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
 
         verifyNoInteractions(jwtService);
@@ -134,7 +137,7 @@ var req = new LoginRequest("user123@impact.md", "wrong_user_password");
                 authService.login(new LoginRequest("unknownemail@impact.md",
                         "anypassword")))
                 .isInstanceOf(ApiException.class)
-                .extracting(e -> (ApiException) e)
+                .extracting(e -> ((ApiException) e).getStatus())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
 
 

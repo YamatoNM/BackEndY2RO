@@ -1,12 +1,12 @@
 package md.impact.ecommerce.services;
 
-import md.impact.ecommerce.dtos.AuthResponse;
-import md.impact.ecommerce.dtos.LoginRequest;
-import md.impact.ecommerce.dtos.MeResponse;
-import md.impact.ecommerce.dtos.RegisterRequest;
+import org.springframework.beans.factory.annotation.Value;
+import md.impact.ecommerce.dtos.*;
+import md.impact.ecommerce.entities.RefreshToken;
 import md.impact.ecommerce.entities.Role;
 import md.impact.ecommerce.entities.User;
 import md.impact.ecommerce.exceptions.ApiException;
+import md.impact.ecommerce.repositories.RefreshTokenRepository;
 import md.impact.ecommerce.repositories.UserRepository;
 import md.impact.ecommerce.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,11 +19,27 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private long refreshDays;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+
+    public AuthService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService,
+                       RefreshTokenRepository refreshTokenRepository,
+                       @Value("${app.jwt.refresh-days:30}") long refreshDays) {
+        this.refreshTokenRepository = refreshTokenRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.refreshDays = refreshDays;
+    }
+
+    @Transactional
+    public void logout(RefreshRequest req){
+        refreshTokenRepository.findByToken(req.refreshToken())
+                .ifPresent(RefreshToken::revoke);
+
     }
 
     @Transactional

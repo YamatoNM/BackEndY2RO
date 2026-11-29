@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -24,5 +25,15 @@ public class GlobalExceptionHandler {
                 .orElse("Date invalide");
         return ResponseEntity.badRequest()
                 .body(Map.of("status", 400, "message", message));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String parameterName = ex.getName();
+        if ("categoryId".equals(parameterName) || "category".equals(parameterName)) {
+            parameterName = "Category";
+        }
+        return ResponseEntity.badRequest()
+                .body(Map.of("status", 400, "message", "Parameter invalid: " + parameterName));
     }
 }

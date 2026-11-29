@@ -25,7 +25,7 @@ public class SecurityHeadersTest {
         String body = "{\"email\":\"anyemail@gmail.com\",\"password\":\"" +absurdly_long_password
         + "\"}";
 
-        mvc.perform(post("api/auth/register")
+        mvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
@@ -44,20 +44,20 @@ public class SecurityHeadersTest {
     @Test
     void swagger_ui_deliberately_skips_frame_protection_because_it_is_embedded()
         throws Exception{
-        mvc.perform(get("v3/api-docs"))
+        mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(header().doesNotExist("X-Frame_Options"))
-                .andExpect(header().string("X-Content_Type-Options", "nosniff"));
+                .andExpect(header().doesNotExist("X-Frame-Options"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
 
     }
     @Test
     void security_headers_are_exposed_to_cross_origin_javascript()
         throws Exception{
-        mvc.perform(get("api/products").
-                header("Origin", "http:/localhost:5500"))
+        mvc.perform(get("/api/products").
+                header("Origin", "http://localhost:5500"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Expose-Headers",
-                        org.hamcrest.Matchers.containsString("X-Frame_Options")));
+                        org.hamcrest.Matchers.containsString("X-Frame-Options")));
     }
 
 }

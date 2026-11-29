@@ -15,6 +15,7 @@ spring:
 app:
   jwt:
     expiration-minutes: 120
+    refresh-days: ${APP_JWT_REFRESH_DAYS:30}
   discount:
     category-name: Accesorii
     percentage: 15
