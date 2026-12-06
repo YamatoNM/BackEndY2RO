@@ -38,3 +38,7 @@ public class ProductService {
                 .orElseThrow(() -> ApiException.notFound("Produsul " + id + " nu există"));
     }
 }
+//docker run -d --name postgres --network ecommerce-net -e
+//POSTGRES_DB=e-commerce -e POSTGRES_USER=postgres -e
+//POSTGRES_PASSWORD=12345 -p 5433:54322 -v
+//postgres-data:\var\lib\postgresql\data -v "${PWD}\

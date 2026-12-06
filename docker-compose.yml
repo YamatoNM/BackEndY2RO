@@ -13,9 +13,10 @@ services:
     environment:
       POSTGRES_DB: e-commerce
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: "2302"
+      POSTGRES_PASSWORD: "123"
     ports:
-      - "5432:5432"
+      # Host 5433 (nu 5432): pe laptop rulează deja un PostgreSQL local pe 5432.
+      - "5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       # Rulate o singură dată, la primul start al volumului — tabelele + datele de test.
@@ -29,7 +30,8 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      # Host 6380 (nu 6379): 6379 e deja ocupat de alt Redis pe laptop.
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -43,8 +45,11 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       APP_DB_HOST: postgres
-      APP_DB_PASSWORD: "2302"
+      # În rețeaua Docker se folosesc porturile interne (5432/6379), nu cele de pe laptop.
+      APP_DB_PORT: "5432"
+      APP_DB_PASSWORD: "123"
       APP_REDIS_HOST: redis
+      APP_REDIS_PORT: "6379"
     depends_on:
       postgres:
         condition: service_healthy

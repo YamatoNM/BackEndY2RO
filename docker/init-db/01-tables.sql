@@ -4,6 +4,7 @@
 -- copiat aici ca acest repo (referința de backend) să rămână de sine stătător,
 -- fără să depindă de un folder din afara lui.
 
+DROP TABLE IF EXISTS refresh_tokens;
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
@@ -32,3 +33,15 @@ CREATE TABLE users (
     role          VARCHAR(20)  NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN')),
     created_at    TIMESTAMP    NOT NULL DEFAULT now()
 );
+
+-- Lecția 13 — refresh token-uri (entitatea RefreshToken).
+CREATE TABLE refresh_tokens (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    token      VARCHAR(255) NOT NULL UNIQUE,
+    user_id    BIGINT       NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    expires_at TIMESTAMP    NOT NULL,
+    revoked    BOOLEAN      NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP    NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_refresh_tokens_user ON refresh_tokens (user_id);
