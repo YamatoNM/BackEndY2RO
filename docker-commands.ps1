@@ -13,60 +13,37 @@
 #     backend   -> http://localhost:8080/swagger-ui.html
 #     login     -> user@impact.md / user123   or   admin@impact.md / admin123
 #
-#  Docker Desktop must be running.
-#  Your other projects' containers are left alone.
+#  Docker Desktop must be running. Other projects' containers are left alone.
+#
+#  NOTE: you don't need this script to work in IntelliJ. Pressing Run there
+#  starts postgres + redis automatically (spring-boot-docker-compose).
+#  This script is for a clean reset, or to run the backend in Docker too.
 # =====================================================================
 
 
 # ---------- 1. DELETE (errors like "No such container" are fine) ----------
 
-# Containers started by hand
+# Compose containers, database volume and the built backend image
+docker compose --profile app down -v --rmi local
+
+# Containers made by hand with older versions of this script
 docker rm -f backend postgres redis
-
-# Containers/volumes left over from "docker compose up"
-docker compose down -v
-
-# Database data (the password is set only when this volume is first created)
 docker volume rm postgres-data
-
-# Network
 docker network rm ecommerce-net
 
-# Old backend images
-docker image rm ecommerce-backend
+
+# ---------- 2. CREATE postgres + redis ----------
+#  On first start postgres runs docker\init-db\*.sql (tables + test data).
+#  --wait: returns only when both are healthy.
+
+docker compose up -d --wait
+
+#  Want to use IntelliJ? Stop here and press Run.
 
 
-# ---------- 2. CREATE ----------
+# ---------- 3. RUN THE BACKEND IN DOCKER ----------
+#  Only one backend can run at a time (port 8080).
 
-# Network: containers on it reach each other by name (postgres, redis)
-docker network create ecommerce-net
-
-# Volume: keeps the database files when the container is removed
-docker volume create postgres-data
-
-# PostgreSQL - on first start it runs docker\init-db\*.sql (tables + test data)
-docker run -d --name postgres --network ecommerce-net `
-  -e POSTGRES_DB=e-commerce -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=123 `
-  -p 5433:5432 `
-  -v postgres-data:/var/lib/postgresql/data `
-  -v "${PWD}\docker\init-db:/docker-entrypoint-initdb.d:ro" `
-  postgres:16-alpine
-
-# Redis
-docker run -d --name redis --network ecommerce-net -p 6380:6379 redis:7-alpine
-
-# Wait until PostgreSQL is ready
-Write-Host "Waiting for PostgreSQL..."
-do { Start-Sleep -Seconds 2; docker exec postgres pg_isready -U postgres -d e-commerce *> $null } until ($LASTEXITCODE -eq 0)
-Start-Sleep -Seconds 3
-
-
-# ---------- 3. RUN THE BACKEND ----------
-#  Option A: IntelliJ -> stop here and press Run (it uses ports 5433 / 6380).
-#  Option B: Docker   -> the commands below.
-#  Only one of them can run at a time (both use port 8080).
-
-# Port 8080 must be free (e.g. stop the app in IntelliJ first)
 if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue) {
     Write-Host ""
     Write-Host "Port 8080 is already in use (is the app running in IntelliJ?)." -ForegroundColor Yellow
@@ -74,34 +51,28 @@ if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyCont
     exit 1
 }
 
-# Build the image (a few minutes the first time)
-docker build -t ecommerce-backend .
-
-# Start it. Inside Docker the internal ports 5432 / 6379 are used.
-docker run -d --name backend --network ecommerce-net -p 8080:8080 `
-  -e SPRING_PROFILES_ACTIVE=dev `
-  -e APP_DB_HOST=postgres -e APP_DB_PORT=5432 -e APP_DB_PASSWORD=123 `
-  -e APP_REDIS_HOST=redis -e APP_REDIS_PORT=6379 `
-  ecommerce-backend
+# Builds the image (a few minutes the first time) and starts the backend
+docker compose --profile app up -d --build
 
 # Wait until it has started
 Write-Host "Waiting for the backend..."
 do {
     Start-Sleep -Seconds 2
-    $log = docker logs backend 2>&1 | Out-String
-    $state = docker inspect -f "{{.State.Status}}" backend 2>$null
+    $log = docker compose --profile app logs backend 2>&1 | Out-String
+    $state = docker compose --profile app ps backend --format "{{.State}}" 2>$null
 } until ($log -match "Started EcommerceApplication|Application run failed" -or $state -ne "running")
 
 
 # ---------- 4. CHECK ----------
-docker ps --filter "name=^/(postgres|redis|backend)$"
-docker logs --tail 3 backend
+docker compose --profile app ps
+docker compose --profile app logs --tail 3 backend
 Write-Host ""
 Write-Host "Open: http://localhost:8080/swagger-ui.html"
 
 
 # ---------- Useful later ----------
-#  Stop everything:           docker stop backend postgres redis
-#  Start again (data kept):   docker start postgres redis backend
-#  See backend logs:          docker logs -f backend
-#  Rebuild after code change: docker rm -f backend; docker build -t ecommerce-backend .; then the "docker run ... backend" command again
+#  Stop everything:            docker compose --profile app stop
+#  Start again (data kept):    docker compose --profile app start
+#  Backend logs:               docker compose --profile app logs -f backend
+#  Rebuild after code change:  docker compose --profile app up -d --build
+#  Stop only the Docker backend (to use IntelliJ):  docker compose --profile app stop backend

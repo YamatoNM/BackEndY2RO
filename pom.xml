@@ -96,6 +96,15 @@
             <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- Pornește automat PostgreSQL + Redis din docker-compose.yml când rulezi
+             aplicația din IntelliJ (nu e inclus în jar-ul final / imaginea Docker). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-docker-compose</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
     </dependencies>
 
     <build>

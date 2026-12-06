@@ -7,6 +7,9 @@
 # (APP_DB_HOST, APP_REDIS_HOST, ...), ca să indice spre serviciile vecine în loc
 # de "localhost".
 
+# Același nume de proiect în toate lecțiile -> aceleași containere, fără conflicte de porturi.
+name: ecommerce
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -39,6 +42,9 @@ services:
       retries: 10
 
   backend:
+    # Profilul "app": Spring Boot (rulat din IntelliJ) pornește doar postgres + redis.
+    # Totul în Docker: docker compose --profile app up -d --build
+    profiles: ["app"]
     build: .
     ports:
       - "8080:8080"

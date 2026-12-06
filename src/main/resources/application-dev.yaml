@@ -2,6 +2,14 @@ server:
   port: 8080
 
 spring:
+  # La pornirea din IntelliJ, Spring rulează singur `docker compose up` pentru
+  # postgres + redis și se conectează la ele (Docker Desktop trebuie să fie pornit).
+  # start-only: containerele rămân pornite după oprirea aplicației (repornire rapidă).
+  docker:
+    compose:
+      file: docker-compose.yml
+      lifecycle-management: start-only
+
   datasource:
     # Lecția 7: host/port externalizate și ele — implicit localhost (pentru rularea
     # directă, cu Postgres instalat pe laptop), dar docker-compose.yml suprascrie
